@@ -1,0 +1,139 @@
+{
+  "examples": [
+    {
+      "case": "highest_probability_pha",
+      "row_index": 2,
+      "true_label": 1,
+      "hazard_probability": 1.0,
+      "base_value": 0.41391879320144653,
+      "space": "log_odds",
+      "top_drivers": [
+        {
+          "feature": "absolute_magnitude_h",
+          "feature_value": 21.41,
+          "shap_value": 4.526912689208984,
+          "impact": "+4.527 log-odds",
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "diam_mean_km",
+          "feature_value": 0.22466872302092247,
+          "shap_value": 2.1314170360565186,
+          "impact": "+2.131 log-odds",
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "moid_au",
+          "feature_value": 0.0315,
+          "shap_value": 1.1405752897262573,
+          "impact": "+1.141 log-odds",
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "diam_spread_km",
+          "feature_value": 0.17163163196991288,
+          "shap_value": 0.5321150422096252,
+          "impact": "+0.532 log-odds",
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "log_moid_au",
+          "feature_value": -1.5016894462103996,
+          "shap_value": 0.3928203582763672,
+          "impact": "+0.393 log-odds",
+          "direction": "increases_risk"
+        }
+      ]
+    },
+    {
+      "case": "lowest_probability_pha",
+      "row_index": 193,
+      "true_label": 1,
+      "hazard_probability": 0.1428571492433548,
+      "base_value": 0.41391879320144653,
+      "space": "log_odds",
+      "top_drivers": [
+        {
+          "feature": "absolute_magnitude_h",
+          "feature_value": 22.42,
+          "shap_value": -3.8903632164001465,
+          "impact": "-3.890 log-odds",
+          "direction": "decreases_risk"
+        },
+        {
+          "feature": "diam_mean_km",
+          "feature_value": 0.1411050694572042,
+          "shap_value": -1.478725790977478,
+          "impact": "-1.479 log-odds",
+          "direction": "decreases_risk"
+        },
+        {
+          "feature": "eccentricity",
+          "feature_value": 0.6616,
+          "shap_value": 0.4782424867153168,
+          "impact": "+0.478 log-odds",
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "diam_spread_km",
+          "feature_value": 0.10779468109547466,
+          "shap_value": -0.3881547451019287,
+          "impact": "-0.388 log-odds",
+          "direction": "decreases_risk"
+        },
+        {
+          "feature": "log_diam_km",
+          "feature_value": -0.8504573831433089,
+          "shap_value": -0.217245414853096,
+          "impact": "-0.217 log-odds",
+          "direction": "decreases_risk"
+        }
+      ]
+    },
+    {
+      "case": "highest_probability_benign",
+      "row_index": 1778,
+      "true_label": 0,
+      "hazard_probability": 1.0,
+      "base_value": 0.41391879320144653,
+      "space": "log_odds",
+      "top_drivers": [
+        {
+          "feature": "absolute_magnitude_h",
+          "feature_value": 22.0,
+          "shap_value": 1.5304936170578003,
+          "impact": "+1.530 log-odds",
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "inclination_deg",
+          "feature_value": 5.07,
+          "shap_value": -0.7972320914268494,
+          "impact": "-0.797 log-odds",
+          "direction": "decreases_risk"
+        },
+        {
+          "feature": "diam_mean_km",
+          "feature_value": 0.17121531802345796,
+          "shap_value": 0.7971804738044739,
+          "impact": "+0.797 log-odds",
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "eccentricity",
+          "feature_value": 0.681,
+          "shap_value": 0.6086323261260986,
+          "impact": "+0.609 log-odds",
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "moid_au",
+          "feature_value": 0.047,
+          "shap_value": 0.4291329085826874,
+          "impact": "+0.429 log-odds",
+          "direction": "increases_risk"
+        }
+      ]
+    }
+  ]
+}

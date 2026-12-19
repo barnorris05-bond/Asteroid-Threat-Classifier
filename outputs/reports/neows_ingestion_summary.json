@@ -1,0 +1,15 @@
+{
+  "rows": 1734,
+  "unique_asteroids": 72,
+  "pha_rows": 916,
+  "pha_asteroids": 28,
+  "positive_rate_rows": 0.528258,
+  "imbalance_ratio_rows": 0.893,
+  "date_min": "1900-01-19",
+  "date_max": "2200-09-25",
+  "repeat_visitor_fraction": 0.9861,
+  "data_source": "neows",
+  "payloads_processed": 5,
+  "mode": "browse",
+  "using_demo_key": true
+}

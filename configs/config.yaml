@@ -1,0 +1,175 @@
+# Central configuration for the Asteroid Threat Classifier.
+# Every seed, path, API window, feature, hyper-parameter and threshold lives here.
+
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  neows_cache_dir: data/raw/neows
+  jpl_cache_dir: data/raw/jpl
+  processed_dir: data/processed
+  splits_dir: data/splits
+  models_dir: models
+  figures_dir: outputs/figures
+  reports_dir: outputs/reports
+  processed_dataset: data/processed/asteroid_features.parquet
+  neows_flat_table: data/processed/neows_flat.parquet
+  jpl_flat_table: data/processed/jpl_flat.parquet
+  false_negative_audit: outputs/false_negative_audit.csv
+
+dataset:
+  # Active training data source:
+  #   jpl_cad -> NASA/JPL CNEOS CAD + SBDB query APIs (bulk, no API key needed).
+  #   neows   -> NASA NeoWs feed/browse ingestion (needs a registered NASA_API_KEY
+  #              for bulk pulls; DEMO_KEY is limited to 10 requests/hour).
+  source: jpl_cad
+
+  neows:
+    base_url: https://api.nasa.gov/neo/rest/v1
+    mode: browse               # browse | feed
+    browse_pages: 200          # 20 objects per page
+    browse_page_size: 20
+    feed_start: 2015-01-01
+    feed_end: 2026-12-12       # max 7-day window per request
+    timeout_seconds: 30
+    max_retries: 5
+    backoff_base_seconds: 4
+    max_backoff_seconds: 120
+
+  jpl_cad:
+    cad_url: https://ssd-api.jpl.nasa.gov/cad.api
+    sbdb_url: https://ssd-api.jpl.nasa.gov/sbdb_query.api
+    date_min: 2000-01-01
+    date_max: 2026-12-31
+    dist_max_au: 0.3
+    sbdb_fields: pdes,full_name,H,diameter,pha,class,moid,e,q,i
+    timeout_seconds: 120
+    max_retries: 5
+    backoff_base_seconds: 3
+    max_backoff_seconds: 60
+
+physics:
+  mean_density_kg_m3: 2600.0
+  joules_per_mt_tnt: 4.184e15
+  au_km: 149597870.7
+  lunar_distance_km: 384400.0
+  albedo_min: 0.05
+  albedo_max: 0.25
+  diameter_constant_km: 1329.0
+
+validation:
+  absolute_magnitude_min: 10.0
+  absolute_magnitude_max: 35.0
+  rel_velocity_max_kps: 100.0
+  miss_distance_min_au: 1.0e-7
+  miss_distance_max_au: 1.0
+  orbiting_body: Earth
+  min_rows: 500
+  min_unique_asteroids: 100
+
+features:
+  list:
+    - absolute_magnitude_h
+    - diam_mean_km
+    - diam_spread_km
+    - log_diam_km
+    - rel_velocity_kps
+    - miss_distance_au
+    - log_miss_au
+    - log_miss_km
+    - log_kinetic_energy_mt
+    - velocity_to_lunar_dist
+    - moid_au
+    - log_moid_au
+    - eccentricity
+    - inclination_deg
+    - perihelion_au
+    - semi_major_axis_au
+    - aphelion_au
+    - orbital_period_y
+
+split:
+  method: grouped_stratified_holdout
+  group_column: neo_reference_id
+  target_column: is_hazardous
+  val_size: 0.15
+  test_size: 0.15
+
+training:
+  cv_folds: 5
+  recall_floor: 0.98
+  circuit_breaker_recall: 0.95
+  fbeta: 2.0
+  tuning:
+    enabled: true
+    n_trials: 12
+    timeout_seconds: 300
+  calibration:
+    method: isotonic
+    n_bins_ece: 15
+  models:
+    logistic_regression:
+      C: 1.0
+      max_iter: 2000
+    random_forest:
+      n_estimators: 500
+      max_depth: null
+      min_samples_leaf: 2
+      max_features: sqrt
+      n_jobs: -1
+    xgboost:
+      n_estimators: 400
+      learning_rate: 0.05
+      max_depth: 5
+      min_child_weight: 2.0
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+      n_jobs: -1
+    lightgbm:
+      n_estimators: 400
+      learning_rate: 0.05
+      num_leaves: 31
+      max_depth: -1
+      min_child_samples: 20
+      subsample: 0.8
+      subsample_freq: 1
+      colsample_bytree: 0.8
+      reg_lambda: 0.0
+      n_jobs: 1
+  tuning_space:
+    xgboost:
+      max_depth: {type: int, low: 3, high: 7}
+      learning_rate: {type: float, low: 0.02, high: 0.1, log: true}
+      min_child_weight: {type: float, low: 1.0, high: 10.0, log: true}
+      subsample: {type: float, low: 0.6, high: 1.0}
+      colsample_bytree: {type: float, low: 0.6, high: 1.0}
+      reg_lambda: {type: float, low: 0.1, high: 10.0, log: true}
+      n_estimators: {type: int, low: 200, high: 600, step: 100}
+    lightgbm:
+      num_leaves: {type: int, low: 15, high: 63}
+      max_depth: {type: int, low: 3, high: 8}
+      learning_rate: {type: float, low: 0.01, high: 0.1, log: true}
+      min_child_samples: {type: int, low: 10, high: 50}
+      subsample: {type: float, low: 0.6, high: 1.0}
+      colsample_bytree: {type: float, low: 0.6, high: 1.0}
+      n_estimators: {type: int, low: 200, high: 600, step: 100}
+
+serving:
+  api:
+    title: Asteroid Threat Classifier API
+    version: 1.0.0
+    host: 127.0.0.1
+    port: 8000
+    cors_origins:
+      - http://localhost:3000
+      - http://127.0.0.1:3000
+    batch_max_items: 500
+    top_drivers_default: 3
+  risk_tiers:
+    # watchlist_threshold = watchlist_factor * optimal_threshold
+    watchlist_factor: 0.5
+    labels:
+      hazardous: "TIER 1 // ESCALATE"
+      watchlist: "TIER 2 // ENRICH"
+      nominal: "TIER 3 // BENIGN"

@@ -1,0 +1,118 @@
+{
+  "model_name": "XGBClassifier",
+  "output_space": "log_odds",
+  "output_unit": "log-odds",
+  "base_value": 0.41391879320144653,
+  "n_rows": 12548,
+  "additivity_max_abs_error": 4.934288734270709e-07,
+  "importance": [
+    {
+      "rank": 1,
+      "feature": "absolute_magnitude_h",
+      "mean_abs_shap": 4.690601189820892,
+      "mean_signed_shap": -3.76409831800423
+    },
+    {
+      "rank": 2,
+      "feature": "diam_mean_km",
+      "mean_abs_shap": 2.0150867656602443,
+      "mean_signed_shap": -1.5956017381939438
+    },
+    {
+      "rank": 3,
+      "feature": "moid_au",
+      "mean_abs_shap": 1.648894736963661,
+      "mean_signed_shap": -1.1561934864575498
+    },
+    {
+      "rank": 4,
+      "feature": "log_kinetic_energy_mt",
+      "mean_abs_shap": 0.5566872133321887,
+      "mean_signed_shap": -0.5004617932266892
+    },
+    {
+      "rank": 5,
+      "feature": "log_moid_au",
+      "mean_abs_shap": 0.5244718711948435,
+      "mean_signed_shap": -0.3601065410208239
+    },
+    {
+      "rank": 6,
+      "feature": "diam_spread_km",
+      "mean_abs_shap": 0.42883331269454206,
+      "mean_signed_shap": -0.33282471108348294
+    },
+    {
+      "rank": 7,
+      "feature": "perihelion_au",
+      "mean_abs_shap": 0.25252902616649975,
+      "mean_signed_shap": -0.210472359772374
+    },
+    {
+      "rank": 8,
+      "feature": "log_diam_km",
+      "mean_abs_shap": 0.1905284313011813,
+      "mean_signed_shap": -0.15423279533458373
+    },
+    {
+      "rank": 9,
+      "feature": "inclination_deg",
+      "mean_abs_shap": 0.1838747834359495,
+      "mean_signed_shap": -0.12057399566572319
+    },
+    {
+      "rank": 10,
+      "feature": "eccentricity",
+      "mean_abs_shap": 0.170045765431057,
+      "mean_signed_shap": -0.14411544097259374
+    },
+    {
+      "rank": 11,
+      "feature": "aphelion_au",
+      "mean_abs_shap": 0.11183980581252226,
+      "mean_signed_shap": -0.08782300690887997
+    },
+    {
+      "rank": 12,
+      "feature": "semi_major_axis_au",
+      "mean_abs_shap": 0.10945414097727713,
+      "mean_signed_shap": -0.09964288604274221
+    },
+    {
+      "rank": 13,
+      "feature": "miss_distance_au",
+      "mean_abs_shap": 0.07142878991383513,
+      "mean_signed_shap": -0.0397382739260556
+    },
+    {
+      "rank": 14,
+      "feature": "rel_velocity_kps",
+      "mean_abs_shap": 0.059546008102223144,
+      "mean_signed_shap": -0.007796421948491777
+    },
+    {
+      "rank": 15,
+      "feature": "velocity_to_lunar_dist",
+      "mean_abs_shap": 0.03761310671158078,
+      "mean_signed_shap": -0.031052289809656373
+    },
+    {
+      "rank": 16,
+      "feature": "orbital_period_y",
+      "mean_abs_shap": 0.027124363546302138,
+      "mean_signed_shap": -0.022724567351862027
+    },
+    {
+      "rank": 17,
+      "feature": "log_miss_au",
+      "mean_abs_shap": 0.012937333865402858,
+      "mean_signed_shap": -0.00864386609813256
+    },
+    {
+      "rank": 18,
+      "feature": "log_miss_km",
+      "mean_abs_shap": 0.009679682024302097,
+      "mean_signed_shap": -0.006063611591303643
+    }
+  ]
+}

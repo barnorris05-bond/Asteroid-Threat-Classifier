@@ -1,0 +1,335 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Humane observatory palette: twilight slate, soft starlight, natural accents. */
+  --bg-void: #0b0f17;
+  --bg-deep: #0d1421;
+  --surface: rgba(17, 23, 34, 0.72);
+  --surface-strong: rgba(13, 18, 29, 0.9);
+  --border: rgba(226, 232, 240, 0.11);
+  --border-strong: rgba(226, 232, 240, 0.2);
+  --ink-primary: #edf0f5;
+  --ink-secondary: #a3aec2;
+  --ink-muted: #6e7b91;
+  --accent-nominal: #6ee7b7;
+  --accent-safe: #34d399;
+  --accent-orbital: #7dd3fc;
+  --accent-watchlist: #fbbf24;
+  --accent-watchlist-deep: #f59e0b;
+  --accent-hazard: #f87171;
+  --accent-hazard-deep: #e05252;
+
+  /* Backwards-compatible aliases used by older class names in the scene shaders. */
+  --sw-bg: var(--bg-void);
+  --sw-fog: var(--bg-deep);
+  --sw-surface: var(--surface);
+  --sw-surface-strong: var(--surface-strong);
+  --sw-border: var(--border);
+  --sw-border-strong: var(--border-strong);
+  --sw-threat-pha: var(--accent-hazard);
+  --sw-threat-amber: var(--accent-watchlist);
+  --sw-safe-orbital: var(--accent-orbital);
+  --sw-recall-gate: var(--accent-safe);
+  --sw-ink-primary: var(--ink-primary);
+  --sw-ink-secondary: var(--ink-secondary);
+  --sw-ink-muted: var(--ink-muted);
+
+  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "IBM Plex Mono", "Consolas", monospace;
+  --font-sans: "Inter", "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-void);
+  scroll-behavior: auto;
+}
+
+html,
+body {
+  background-color: var(--bg-void);
+  color: var(--ink-primary);
+  /* clip, not hidden: hidden creates a scroll container and breaks CSS sticky */
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.68;
+}
+
+::selection {
+  background: rgba(125, 211, 252, 0.26);
+  color: var(--ink-primary);
+}
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent-orbital);
+  outline-offset: 3px;
+}
+
+/* ---------- Editorial surfaces ---------- */
+
+/* Ultra-subtle film grain keeps gradients from banding without CRT scanlines. */
+.film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: 0.025;
+  mix-blend-mode: soft-light;
+}
+
+/* Kept as a legacy hook; the L-bracket chrome is intentionally retired. */
+.hud-brackets {
+  border-radius: 12px;
+}
+
+.hud-brackets--cyan {
+  /* no-op: clean hairline cards replaced the bracket chrome */
+}
+
+.glass-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px) saturate(112%);
+  -webkit-backdrop-filter: blur(14px) saturate(112%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.glass-panel-strong {
+  background: var(--surface-strong);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(20px) saturate(118%);
+  -webkit-backdrop-filter: blur(20px) saturate(118%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.46);
+}
+
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.text-glow-cyan,
+.text-glow-red {
+  text-shadow: none;
+}
+
+.copy-scrim {
+  position: relative;
+  isolation: isolate;
+}
+
+.copy-scrim::before {
+  content: "";
+  position: absolute;
+  inset: -36px -44px;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 66% 62% at 50% 50%,
+    rgba(11, 15, 23, 0.93) 0%,
+    rgba(11, 15, 23, 0.8) 46%,
+    rgba(11, 15, 23, 0.34) 74%,
+    rgba(11, 15, 23, 0) 92%
+  );
+  pointer-events: none;
+}
+
+/* ---------- Range sliders ---------- */
+
+input[type="range"].hud-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].hud-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(125, 211, 252, 0.5), rgba(226, 232, 240, 0.16));
+}
+
+input[type="range"].hud-range::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(125, 211, 252, 0.5), rgba(226, 232, 240, 0.16));
+}
+
+input[type="range"].hud-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5.5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #7dd3fc;
+  border: 2px solid #0b0f17;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+
+input[type="range"].hud-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #7dd3fc;
+  border: 2px solid #0b0f17;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
+}
+
+input[type="range"].hud-range:hover::-webkit-slider-thumb,
+input[type="range"].hud-range:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+input[type="range"].hud-range--red::-webkit-slider-thumb {
+  background: #f87171;
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.55);
+}
+
+input[type="range"].hud-range--red::-moz-range-thumb {
+  background: #f87171;
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.55);
+}
+
+/* ---------- Drawer scrollbars ---------- */
+
+.hud-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 211, 252, 0.3) transparent;
+}
+
+.hud-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.hud-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hud-scroll::-webkit-scrollbar-thumb {
+  background: rgba(125, 211, 252, 0.28);
+  border-radius: 999px;
+}
+
+/* ---------- Restrained motion ---------- */
+
+@keyframes cneos-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.pulse-dot {
+  animation: cneos-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes cneos-ping {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.sonar-ping {
+  animation: cneos-ping 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+@keyframes cneos-blink {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.blink {
+  animation: cneos-blink 2.4s ease-in-out infinite;
+}
+
+@keyframes cneos-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drawer-enter {
+  animation: cneos-drawer-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ---------- Route rail states (toggled by HudChrome rAF) ---------- */
+
+.rail-stop.rail-active .rail-dot {
+  border-color: rgba(125, 211, 252, 0.85);
+  background: rgba(125, 211, 252, 0.12);
+  box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.08);
+  transform: scale(1.08);
+}
+
+.rail-stop.rail-active .rail-core {
+  background: #7dd3fc;
+  transform: scale(1.4);
+}
+
+.rail-stop.rail-active .rail-label {
+  color: var(--ink-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot,
+  .sonar-ping,
+  .blink,
+  .drawer-enter {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}

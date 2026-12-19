@@ -1,0 +1,38 @@
+# Secrets and environment
+.env
+.env.local
+.env.*.local
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.tmp
+
+# Frontend dependencies, build output and local env
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.vercel/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+!frontend/.env.example
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+
+# Logs and temporary files
+*.log
+_train_*.log
+
+# Raw API snapshots and intermediate data (re-created by the pipeline).
+# Trained models/ and outputs/ stay tracked so Render can serve on cold start.
+data/raw/*
+data/processed/*
+data/splits/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/splits/.gitkeep
+!data/**/.gitkeep

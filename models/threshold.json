@@ -1,0 +1,56 @@
+{
+  "threshold": 0.1607142835855484,
+  "watchlist_threshold": 0.080357,
+  "watchlist_factor": 0.5,
+  "recall_floor": 0.98,
+  "fbeta": 2.0,
+  "threshold_meta": {
+    "threshold": 0.1607142835855484,
+    "recall_floor": 0.98,
+    "recall_floor_met": true,
+    "fbeta": 2.0,
+    "recall_at_threshold": 0.9866310160427807,
+    "precision_at_threshold": 0.9077490774907749,
+    "fbeta_at_threshold": 0.9697766097240471,
+    "n_candidates": 21,
+    "n_predicted_positive": 813
+  },
+  "calibrated": true,
+  "model_name": "xgboost",
+  "model_class": "XGBClassifier",
+  "features": [
+    "absolute_magnitude_h",
+    "diam_mean_km",
+    "diam_spread_km",
+    "log_diam_km",
+    "rel_velocity_kps",
+    "miss_distance_au",
+    "log_miss_au",
+    "log_miss_km",
+    "log_kinetic_energy_mt",
+    "velocity_to_lunar_dist",
+    "moid_au",
+    "log_moid_au",
+    "eccentricity",
+    "inclination_deg",
+    "perihelion_au",
+    "semi_major_axis_au",
+    "aphelion_au",
+    "orbital_period_y"
+  ],
+  "feature_set": "v2_orbital",
+  "orbital_defaults": {
+    "moid_au": 0.0227,
+    "eccentricity": 0.3378,
+    "perihelion_au": 0.862,
+    "inclination_deg": 7.56
+  },
+  "tier_labels": {
+    "hazardous": "TIER 1 // ESCALATE",
+    "watchlist": "TIER 2 // ENRICH",
+    "nominal": "TIER 3 // BENIGN"
+  },
+  "tuned_on": "validation split only",
+  "seed": 42,
+  "tuned_at": "2026-12-19T12:42:43+00:00"
+}

@@ -1,0 +1,17 @@
+{
+  "rows": 83620,
+  "unique_asteroids": 36996,
+  "pha_rows": 4981,
+  "pha_asteroids": 2195,
+  "positive_rate_rows": 0.059567,
+  "imbalance_ratio_rows": 15.788,
+  "date_min": "2000-01-01",
+  "date_max": "2026-12-30",
+  "repeat_visitor_fraction": 0.432,
+  "data_source": "jpl_cad",
+  "cad_rows": 83725,
+  "unmatched_designation": 105,
+  "missing_fields": 0,
+  "invalid_date": 0,
+  "rows_built": 83620
+}

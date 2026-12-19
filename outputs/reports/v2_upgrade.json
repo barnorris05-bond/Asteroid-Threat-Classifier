@@ -1,0 +1,56 @@
+{
+  "generated_at": "2026-12-19T12:42:45+00:00",
+  "feature_set": "v2_orbital",
+  "features": [
+    "absolute_magnitude_h",
+    "diam_mean_km",
+    "diam_spread_km",
+    "log_diam_km",
+    "rel_velocity_kps",
+    "miss_distance_au",
+    "log_miss_au",
+    "log_miss_km",
+    "log_kinetic_energy_mt",
+    "velocity_to_lunar_dist",
+    "moid_au",
+    "log_moid_au",
+    "eccentricity",
+    "inclination_deg",
+    "perihelion_au",
+    "semi_major_axis_au",
+    "aphelion_au",
+    "orbital_period_y"
+  ],
+  "orbital_defaults": {
+    "moid_au": 0.0227,
+    "eccentricity": 0.3378,
+    "perihelion_au": 0.862,
+    "inclination_deg": 7.56
+  },
+  "gate": {
+    "baseline_source": "outputs/reports/v1_baseline_metrics.json",
+    "recall_floor": 0.98,
+    "candidate_recall": 0.992,
+    "recall_floor_met": true,
+    "beats_pr_auc": true,
+    "beats_precision": true,
+    "accepted": true,
+    "criterion": "hold-out recall >= recall_floor AND (PR-AUC > v1 PR-AUC OR precision > v1 precision)",
+    "v1_test": {
+      "recall": 0.9866666666666667,
+      "precision": 0.38381742738589214,
+      "f2": 0.7508116883116883,
+      "pr_auc": 0.6406736323001319,
+      "roc_auc": 0.9695585692490252,
+      "false_negatives": 10
+    },
+    "v2_test": {
+      "recall": 0.992,
+      "precision": 0.9106487148102815,
+      "f2": 0.9745873722818967,
+      "pr_auc": 0.9957970102207504,
+      "roc_auc": 0.9998249420805786,
+      "false_negatives": 6
+    }
+  }
+}
