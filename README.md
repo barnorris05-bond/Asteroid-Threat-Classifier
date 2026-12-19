@@ -166,7 +166,7 @@ python -m pytest -q
 
 ## 5. FastAPI contract
 
-Base URL locally: `http://127.0.0.1:8000`. CORS reads `CORS_ORIGINS` from the environment (comma-separated list; trailing slashes stripped); default is `http://localhost:3000,http://127.0.0.1:3000`. Add the Vercel production URL and exact preview URLs on Render.
+Base URL locally: `http://127.0.0.1:8000`. CORS reads `CORS_ORIGINS` from the environment (comma-separated list; whitespace and trailing slashes stripped); default is `http://localhost:3000,http://127.0.0.1:3000`. `CORS_ORIGIN_REGEX` defaults to `^https://.*\.vercel\.app$`, so production and preview Vercel URLs work without editing Render environment variables. Set it to an empty value to disable the regex. The frontend strips trailing slashes from `NEXT_PUBLIC_API_URL`. Remote requests wait up to 60s for a Render free-tier cold start; localhost requests stay at 5s.
 
 ### `POST /predict`
 
@@ -211,7 +211,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/explain -ContentType "
 
 ## 6. Tests
 
-`python -m pytest -q` -> **81 passed** (ingestion, features/splits, model/threshold, API including optional orbital fields, median imputation, malformed-payload `422` cases and `CORS_ORIGINS` env override).
+`python -m pytest -q` -> **83 passed** (ingestion, features/splits, model/threshold, API including optional orbital fields, median imputation, malformed-payload `422` cases, `CORS_ORIGINS` trailing-slash handling, `*.vercel.app` preview preflight and `CORS_ORIGIN_REGEX` env override).
 
 Frontend checks inside `frontend/`: `npm run typecheck` (0 errors) and `npm run build` (exit 0). No ESLint configuration is present in the project, so `npm run lint` is not configured.
 
@@ -241,7 +241,7 @@ Only needed files are committed: `models/` is tracked so Render can load the tra
    `http://localhost:3000,http://127.0.0.1:3000` and add the Vercel URL after Step 3.
 4. `PYTHON_VERSION=3.13.15` is set by the blueprint. Build command: `pip install -r requirements.txt`; start command: `uvicorn src.api.main:app --host 0.0.0.0 --port $PORT`.
 5. Wait for `/health` to return `status: ok`; copy the service URL, e.g. `https://asteroid-threat-classifier-api.onrender.com`.
-6. After Vercel deploys, edit the Render service → Environment → `CORS_ORIGINS` and add the live URL, e.g. `http://localhost:3000,http://127.0.0.1:3000,https://your-app.vercel.app` (add exact preview URLs too if needed).
+6. `CORS_ORIGIN_REGEX` (default `^https://.*\.vercel\.app$`) permits all Vercel production and preview hostnames. `CORS_ORIGINS` only needs custom non-Vercel domains plus localhost; for the first deploy use `http://localhost:3000,http://127.0.0.1:3000`.
 
 ### Step 3 — deploy Next.js on Vercel
 
@@ -263,7 +263,7 @@ npx vercel@latest env add NEXT_PUBLIC_REPO_URL production
 npx vercel@latest --prod
 ```
 
-If you deploy from the repository root instead, set **Root Directory = `frontend`** in Vercel project settings. Then update Render `CORS_ORIGINS` with the resulting `https://*.vercel.app` URL and redeploy if needed.
+If you deploy from the repository root instead, set **Root Directory = `frontend`** in Vercel project settings. The default `CORS_ORIGIN_REGEX` already permits the resulting `*.vercel.app` URL; no Render CORS edit is needed for Vercel previews.
 
 ### Step 4 — post-deploy smoke test
 

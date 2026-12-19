@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { BackendStatus } from "@/components/dom/HudNavbar";
 import type { ExplainResponse, ModelMetrics, PredictResponse, TelemetryInput } from "@/utils/api";
-import { API_URL, postExplain, postPredict } from "@/utils/api";
+import { API_URL, IS_LOCAL_API, postExplain, postPredict } from "@/utils/api";
 import { simulateInference } from "@/utils/fallbackEngine";
 import {
   DEFAULT_TELEMETRY,
@@ -36,6 +36,7 @@ interface ThreatConsoleProps {
   presetRequest: PresetRequest;
   metrics: ModelMetrics;
   backendStatus: BackendStatus;
+  backendError?: string | null;
   onRetryBackend: () => Promise<void> | void;
 }
 
@@ -177,6 +178,7 @@ export function ThreatConsole({
   presetRequest,
   metrics,
   backendStatus,
+  backendError,
   onRetryBackend,
 }: ThreatConsoleProps) {
   const [input, setInput] = useState<TelemetryInput>(DEFAULT_TELEMETRY);
@@ -381,9 +383,14 @@ export function ThreatConsole({
         <div className="hud-scroll flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6" data-lenis-prevent>
           {/* Offline / fallback banner */}
           {backendStatus === "loading" && (
-            <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-cyber/20 bg-cyber/[0.05] px-3.5 py-2.5 text-[11.5px] text-muted">
-              <RefreshCw size={12} className="animate-spin text-cyber" />
-              Checking the inference service at <span className="font-mono text-[11px] text-muted">{API_URL}</span>…
+            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-cyber/20 bg-cyber/[0.05] px-3.5 py-2.5 text-[11.5px] text-muted">
+              <RefreshCw size={12} className="mt-0.5 shrink-0 animate-spin text-cyber" />
+              <span>
+                {IS_LOCAL_API
+                  ? "Checking the local inference service"
+                  : "Waking inference server (free-tier cold start, up to 60s)"}{" "}
+                at <span className="font-mono text-[11px] text-muted">{API_URL}</span>…
+              </span>
             </div>
           )}
 
@@ -395,8 +402,14 @@ export function ThreatConsole({
               </div>
               <p className="mt-1.5 text-[12px] leading-[1.6] text-muted">
                 Predictions below use a transparent physics heuristic, not the trained model. Metrics remain the real
-                locked hold-out results. Start FastAPI at <span className="font-mono text-[11px] text-muted">{API_URL}</span> and retry.
+                locked hold-out results. The API is expected at{" "}
+                <span className="font-mono text-[11px] text-muted">{API_URL}</span>.
               </p>
+              {backendError && (
+                <p className="mt-2 break-words rounded-lg bg-black/20 px-2.5 py-2 font-mono text-[10.5px] leading-[1.6] text-watch/90">
+                  {backendError}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={onRetry}

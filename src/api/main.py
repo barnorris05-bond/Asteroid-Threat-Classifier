@@ -40,6 +40,9 @@ from src.api.schemas import (
 from src.features import FEATURE_COLUMNS, build_physical_features, telemetry_to_raw_row
 
 DEFAULT_CORS_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+# Vercel gives every preview deployment its own hostname. A regex keeps previews
+# working without editing Render environment variables after every deployment.
+DEFAULT_CORS_ORIGIN_REGEX = r"^https://.*\.vercel\.app$"
 
 
 def resolve_cors_origins(api_cfg: dict[str, Any]) -> list[str]:
@@ -51,6 +54,12 @@ def resolve_cors_origins(api_cfg: dict[str, Any]) -> list[str]:
             return origins
     configured = api_cfg.get("cors_origins") or DEFAULT_CORS_ORIGINS
     return [str(item).strip().rstrip("/") for item in configured if str(item).strip()]
+
+
+def resolve_cors_origin_regex() -> str | None:
+    """Read CORS_ORIGIN_REGEX from the environment; an empty value disables it."""
+    raw = os.getenv("CORS_ORIGIN_REGEX", DEFAULT_CORS_ORIGIN_REGEX).strip()
+    return raw or None
 from src.utils import config_paths, load_config, read_json
 
 TIER_LABELS_DEFAULT = {
@@ -277,9 +286,10 @@ def create_app(cfg: dict[str, Any] | None = None, engine: InferenceEngine | None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolve_cors_origins(api_cfg),
+        allow_origin_regex=resolve_cors_origin_regex(),
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "Accept"],
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     def get_engine() -> InferenceEngine:

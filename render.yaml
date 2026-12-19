@@ -13,3 +13,5 @@ services:
         value: 3.13.15
       - key: CORS_ORIGINS
         sync: false
+      - key: CORS_ORIGIN_REGEX
+        value: '^https://.*[.]vercel[.]app$'

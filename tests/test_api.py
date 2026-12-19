@@ -332,6 +332,45 @@ def test_cors_origins_env_override_supports_vercel_urls(app_config: dict, monkey
         assert blocked.headers.get("access-control-allow-origin") is None
 
 
+def test_cors_preflight_allows_any_vercel_preview(client: TestClient):
+    """A new Vercel preview hostname must work without editing Render env vars."""
+    origin = "https://asteroid-threat-classifier-git-main-barnorris05-bond.vercel.app"
+    response = client.options(
+        "/predict",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == origin
+    allowed_methods = response.headers.get("access-control-allow-methods", "")
+    allowed_headers = response.headers.get("access-control-allow-headers", "").lower()
+    assert allowed_methods == "*" or "POST" in allowed_methods
+    assert allowed_headers == "*" or "content-type" in allowed_headers
+
+
+def test_cors_origin_regex_env_override(app_config: dict, monkeypatch):
+    """CORS_ORIGIN_REGEX can replace the built-in *.vercel.app rule."""
+    monkeypatch.setenv("CORS_ORIGIN_REGEX", r"^https://preview-[a-z0-9-]+\.example\.com$")
+    from src.api.main import create_app
+
+    app = create_app(app_config)
+    with TestClient(app) as env_client:
+        allowed = env_client.options(
+            "/predict",
+            headers={"Origin": "https://preview-abc-123.example.com", "Access-Control-Request-Method": "POST"},
+        )
+        assert allowed.status_code == 200
+        assert allowed.headers.get("access-control-allow-origin") == "https://preview-abc-123.example.com"
+        blocked = env_client.options(
+            "/predict",
+            headers={"Origin": "https://asteroid-threat-classifier.vercel.app", "Access-Control-Request-Method": "POST"},
+        )
+        assert blocked.headers.get("access-control-allow-origin") is None
+
+
 # --------------------------------------------------------------------------------------
 # Optional v2 orbital fields and default imputation
 # -------------------------------------------------------------------------------------- 

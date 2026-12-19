@@ -1,7 +1,13 @@
 /** Typed client for the FastAPI inference service. */
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
+const LOCAL_API_URL = "http://127.0.0.1:8000";
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL?.trim() || LOCAL_API_URL).replace(/\/+$/, "");
+export const IS_LOCAL_API = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(API_URL);
 export const REPO_URL = (process.env.NEXT_PUBLIC_REPO_URL ?? "").trim();
+
+/** Render free-tier services sleep; the first HTTPS request can take up to a minute. */
+export const REMOTE_TIMEOUT_MS = 60_000;
+export const LOCAL_TIMEOUT_MS = 5_000;
 
 export type RiskTierValue = "NOMINAL" | "WATCHLIST" | "HAZARDOUS";
 export type TierKey = "nominal" | "watchlist" | "hazardous";
@@ -191,9 +197,13 @@ interface RequestOptions {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, timeoutMs = 4500, signal } = options;
+  const { method = "GET", body, timeoutMs = IS_LOCAL_API ? LOCAL_TIMEOUT_MS : REMOTE_TIMEOUT_MS, signal } = options;
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   const onAbort = () => controller.abort();
   if (signal) {
     if (signal.aborted) controller.abort();
@@ -223,7 +233,21 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new ApiError("Request timed out or was cancelled", 0);
+      throw new ApiError(
+        timedOut
+          ? `Request timed out after ${Math.round(timeoutMs / 1000)}s. The API may be waking up.`
+          : "Request cancelled",
+        0,
+      );
+    }
+    if (error instanceof TypeError) {
+      throw new ApiError(
+        `Network or CORS error: ${error.message}. Check CORS_ORIGINS / CORS_ORIGIN_REGEX on the API.`,
+        0,
+      );
+    }
+    if (error instanceof SyntaxError) {
+      throw new ApiError(`Invalid JSON response from the API: ${error.message}`, 0);
     }
     throw new ApiError(error instanceof Error ? error.message : "Network error", 0);
   } finally {
@@ -232,16 +256,16 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 }
 
-export function getHealth(timeoutMs = 2500): Promise<HealthResponse> {
+export function getHealth(timeoutMs = IS_LOCAL_API ? 3_000 : REMOTE_TIMEOUT_MS): Promise<HealthResponse> {
   return request<HealthResponse>("/health", { timeoutMs });
 }
 
-export function getMetrics(timeoutMs = 4500): Promise<ModelMetrics> {
+export function getMetrics(timeoutMs = IS_LOCAL_API ? LOCAL_TIMEOUT_MS : REMOTE_TIMEOUT_MS): Promise<ModelMetrics> {
   return request<ModelMetrics>("/model/metrics", { timeoutMs });
 }
 
 export function postPredict(input: TelemetryInput, signal?: AbortSignal): Promise<PredictResponse> {
-  return request<PredictResponse>("/predict", { method: "POST", body: input, signal, timeoutMs: 4500 });
+  return request<PredictResponse>("/predict", { method: "POST", body: input, signal });
 }
 
 export function postExplain(
@@ -253,6 +277,5 @@ export function postExplain(
     method: "POST",
     body: { ...input, top_n: topN },
     signal,
-    timeoutMs: 4500,
   });
 }
