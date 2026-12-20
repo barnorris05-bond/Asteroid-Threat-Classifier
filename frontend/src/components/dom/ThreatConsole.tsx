@@ -17,7 +17,7 @@ import {
 import type { BackendStatus } from "@/components/dom/HudNavbar";
 import { InfoModal } from "@/components/dom/InfoModal";
 import type { ExplainResponse, ModelMetrics, PredictResponse, TelemetryInput } from "@/utils/api";
-import { API_URL, getActiveApiUrl, postExplain, postPredict } from "@/utils/api";
+import { API_URL, getActiveApiUrl, isLocalApiUrl, postExplain, postPredict } from "@/utils/api";
 import { simulateInference } from "@/utils/fallbackEngine";
 import {
   DEFAULT_TELEMETRY,
@@ -202,7 +202,7 @@ export function ThreatConsole({
     }
   }, [initialPreset]);
 
-  const isLocalApi = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(activeApiUrl);
+  const isLocalApi = isLocalApiUrl(activeApiUrl);
 
   const orbitalDefaults = metrics.orbital_defaults ?? ORBITAL_FALLBACK;
   const moid = input.moid_au ?? orbitalDefaults.moid_au ?? ORBITAL_FALLBACK.moid_au;

@@ -1,30 +1,37 @@
 /** Typed client for the FastAPI inference service. */
 
 const LOCAL_API_URL = "http://127.0.0.1:8000";
-const RENDER_FALLBACK_URL = "https://asteroid-threat-classifier-api.onrender.com";
+export const PROXY_API_PATH = "/api/backend";
 const CONFIGURED_API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
 
 export const API_URL = CONFIGURED_API_URL || LOCAL_API_URL;
 export const IS_LOCAL_API = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(API_URL);
 export const REPO_URL = (process.env.NEXT_PUBLIC_REPO_URL ?? "").trim();
 
-/** Resolve the active API base URL at request time without causing SSR hydration mismatch. */
+export function isLocalApiUrl(url: string): boolean {
+  return /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(url);
+}
+
+/**
+ * Resolve the active API base URL at request time without causing SSR hydration mismatch.
+ * On deployed non-localhost origins (e.g. Vercel), always route through the same-origin
+ * Next.js `/api/backend` rewrite proxy so browser CORS preflight checks are eliminated.
+ */
 export function getActiveApiUrl(): string {
-  if (CONFIGURED_API_URL) return CONFIGURED_API_URL;
   if (typeof window !== "undefined") {
     const host = window.location.hostname;
     const isLocalHost = host === "localhost" || host === "127.0.0.1" || host === "[::1]";
-    if (!isLocalHost && window.location.protocol === "https:") {
-      return RENDER_FALLBACK_URL;
+    if (!isLocalHost) {
+      return PROXY_API_PATH;
     }
   }
-  return LOCAL_API_URL;
+  return CONFIGURED_API_URL || LOCAL_API_URL;
 }
 
 /** Render free-tier services sleep; the first HTTPS request can take up to a minute. */
 export const REMOTE_TIMEOUT_MS = 60_000;
 export const LOCAL_TIMEOUT_MS = 5_000;
-const COLD_START_RETRY_DELAY_MS = 2_500;
+const COLD_START_RETRY_DELAY_MS = 3_000;
 const TRANSIENT_STATUSES = new Set([502, 503, 504]);
 
 export type RiskTierValue = "NOMINAL" | "WATCHLIST" | "HAZARDOUS";
@@ -234,7 +241,8 @@ function sleepWithAbort(ms: number, signal: AbortSignal): Promise<void> {
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const baseUrl = getActiveApiUrl();
-  const isLocal = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(baseUrl);
+  const isSameOriginProxy = baseUrl.startsWith("/");
+  const isLocal = !isSameOriginProxy && isLocalApiUrl(baseUrl);
   const { method = "GET", body, timeoutMs = isLocal ? LOCAL_TIMEOUT_MS : REMOTE_TIMEOUT_MS, signal } = options;
   const controller = new AbortController();
   let timedOut = false;
@@ -249,14 +257,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     else signal.addEventListener("abort", onAbort, { once: true });
   }
 
-  const maxAttempts = isLocal ? 1 : 2;
+  const maxAttempts = isLocal ? 1 : 4;
   try {
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       try {
         const response = await fetch(`${baseUrl}${path}`, {
           method,
-          mode: "cors",
-          credentials: "omit",
+          mode: isSameOriginProxy ? "same-origin" : "cors",
+          credentials: isSameOriginProxy ? "same-origin" : "omit",
           headers: body
             ? { "Content-Type": "application/json", Accept: "application/json" }
             : { Accept: "application/json" },
@@ -309,7 +317,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
     if (error instanceof TypeError) {
       throw new ApiError(
-        `Network or CORS error: ${error.message}. Check CORS_ORIGINS / CORS_ORIGIN_REGEX on the API.`,
+        isSameOriginProxy
+          ? `Proxy request failed (${error.message}). The backend may be waking up—click Retry API.`
+          : `Network or CORS error: ${error.message}. Check CORS_ORIGINS / CORS_ORIGIN_REGEX on the API.`,
         0,
       );
     }
