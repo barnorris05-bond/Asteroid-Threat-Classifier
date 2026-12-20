@@ -31,6 +31,17 @@ const PIPELINE_ROWS: Array<{ label: string; value: string }> = [
   { label: "render.yaml", value: "Render web service blueprint for the FastAPI backend" },
 ];
 
+const V1_VS_V2_ROWS = [
+  { metric: "Recall (floor ≥ 0.98)", v1: "0.9867", v2: "0.9920", delta: "+0.0053" },
+  { metric: "F2 score (β = 2)", v1: "0.7508", v2: "0.9746", delta: "+0.2238" },
+  { metric: "PR-AUC", v1: "0.6407", v2: "0.9958", delta: "+0.3551" },
+  { metric: "Precision", v1: "0.3838", v2: "0.9106", delta: "+0.5268" },
+  { metric: "ROC-AUC", v1: "0.9696", v2: "0.9998", delta: "+0.0302" },
+  { metric: "Missed PHAs (of 750)", v1: "10", v2: "6", delta: "−4" },
+  { metric: "False positives (of 11,798)", v1: "1,188", v2: "73", delta: "−1,115" },
+  { metric: "ECE (15 bins)", v1: "0.0043", v2: "0.0015", delta: "−0.0028" },
+] as const;
+
 export function InfoModal({ open, initialTab, metrics, onClose }: InfoModalProps) {
   const [tab, setTab] = useState<InfoTab>(initialTab);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -300,6 +311,34 @@ export function InfoModal({ open, initialTab, metrics, onClose }: InfoModalProps
                   </div>
                 </div>
               )}
+
+              <div>
+                <p className="mb-2 text-[11.5px] font-medium text-muted">
+                  Hold-out comparison · v1 telemetry (10 features) vs. v2 + JPL orbital elements (18 features)
+                </p>
+                <div className="overflow-x-auto rounded-xl border border-line">
+                  <table className="w-full min-w-[520px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-line bg-black/15 text-[10px] uppercase tracking-[0.08em] text-quiet">
+                        <th className="px-3 py-2.5 font-medium">Hold-out metric</th>
+                        <th className="px-3 py-2.5 text-right font-medium">v1 baseline</th>
+                        <th className="px-3 py-2.5 text-right font-medium text-cyber">v2 orbital</th>
+                        <th className="px-3 py-2.5 text-right font-medium text-sage">Delta</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-[11.5px]">
+                      {V1_VS_V2_ROWS.map((row) => (
+                        <tr key={row.metric} className="border-b border-line text-muted last:border-0">
+                          <td className="px-3 py-2 text-ink">{row.metric}</td>
+                          <td className="px-3 py-2 text-right font-mono tabular-nums">{row.v1}</td>
+                          <td className="px-3 py-2 text-right font-mono font-medium text-ink tabular-nums">{row.v2}</td>
+                          <td className="px-3 py-2 text-right font-mono text-sage tabular-nums">{row.delta}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
 
               <div className="flex items-start gap-2.5 rounded-xl border border-gate/25 bg-gate/[0.05] p-3.5">
                 <ShieldCheck size={16} className="mt-0.5 shrink-0 text-gate" />

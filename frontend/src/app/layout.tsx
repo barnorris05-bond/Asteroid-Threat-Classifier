@@ -31,11 +31,31 @@ const inter = Inter({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://asteroid-threat-classifier.vercel.app";
+
 export const metadata: Metadata = {
-  title: "CNEOS · Planetary Defense Observatory",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "CNEOS · Planetary Defense Observatory",
+    template: "%s · CNEOS Observatory",
+  },
   description:
     "A recall-first Potentially Hazardous Asteroid classifier trained on 83,620 real NASA/JPL close approaches, with JPL orbital elements, XGBoost, isotonic calibration and TreeSHAP, served by FastAPI.",
   applicationName: "Asteroid Threat Classifier",
+  openGraph: {
+    title: "CNEOS · Planetary Defense Observatory",
+    description:
+      "Recall-first Potentially Hazardous Asteroid classifier (99.20% hold-out recall, PR-AUC 0.9958, ECE 0.0015) built on 83,620 NASA/JPL close approaches and TreeSHAP explainability.",
+    type: "website",
+    siteName: "CNEOS Planetary Defense Observatory",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "CNEOS · Planetary Defense Observatory",
+    description:
+      "Recall-first Potentially Hazardous Asteroid classifier with JPL orbital elements, isotonic calibration and TreeSHAP explainability.",
+  },
 };
 
 export const viewport: Viewport = {

@@ -93,17 +93,17 @@ input:focus-visible {
 .film-grain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
   background-size: 180px 180px;
-  opacity: 0.025;
+  opacity: 0.018;
   mix-blend-mode: soft-light;
 }
 
-/* Kept as a legacy hook; the L-bracket chrome is intentionally retired. */
+/* L-bracket chrome and CRT scanlines are intentionally retired. */
 .hud-brackets {
   border-radius: 12px;
 }
 
 .hud-brackets--cyan {
-  /* no-op: clean hairline cards replaced the bracket chrome */
+  /* no-op */
 }
 
 .glass-panel {
@@ -144,6 +144,7 @@ input:focus-visible {
   text-shadow: none;
 }
 
+/* Directional twilight scrims guarantee WCAG AA contrast over the 3D NEO swarm. */
 .copy-scrim {
   position: relative;
   isolation: isolate;
@@ -152,16 +153,37 @@ input:focus-visible {
 .copy-scrim::before {
   content: "";
   position: absolute;
-  inset: -36px -44px;
+  inset: -44px -56px;
   z-index: -1;
-  background: radial-gradient(
-    ellipse 66% 62% at 50% 50%,
-    rgba(11, 15, 23, 0.93) 0%,
-    rgba(11, 15, 23, 0.8) 46%,
-    rgba(11, 15, 23, 0.34) 74%,
-    rgba(11, 15, 23, 0) 92%
+  background: linear-gradient(
+    90deg,
+    rgba(11, 15, 23, 0.94) 0%,
+    rgba(11, 15, 23, 0.86) 52%,
+    rgba(11, 15, 23, 0.42) 82%,
+    rgba(11, 15, 23, 0) 100%
   );
+  border-radius: 28px;
   pointer-events: none;
+}
+
+.copy-scrim--right::before {
+  background: linear-gradient(
+    270deg,
+    rgba(11, 15, 23, 0.94) 0%,
+    rgba(11, 15, 23, 0.86) 52%,
+    rgba(11, 15, 23, 0.42) 82%,
+    rgba(11, 15, 23, 0) 100%
+  );
+}
+
+.copy-scrim--center::before {
+  background: radial-gradient(
+    ellipse 72% 68% at 50% 50%,
+    rgba(11, 15, 23, 0.94) 0%,
+    rgba(11, 15, 23, 0.82) 50%,
+    rgba(11, 15, 23, 0.36) 78%,
+    rgba(11, 15, 23, 0) 96%
+  );
 }
 
 /* ---------- Range sliders ---------- */

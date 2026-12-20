@@ -371,6 +371,44 @@ def test_cors_origin_regex_env_override(app_config: dict, monkeypatch):
         assert blocked.headers.get("access-control-allow-origin") is None
 
 
+def test_cors_handles_quoted_or_blank_env_vars(app_config: dict, monkeypatch):
+    """Quoted or blank CORS env vars on Render must not break Vercel preflights."""
+    monkeypatch.setenv("CORS_ORIGIN_REGEX", "'^https://.*[.]vercel[.]app$'")
+    monkeypatch.setenv("CORS_ORIGINS", ' "https://custom-observatory.example.org/" ')
+    from src.api.main import create_app
+
+    app = create_app(app_config)
+    with TestClient(app) as env_client:
+        vercel = env_client.options(
+            "/predict",
+            headers={
+                "Origin": "https://asteroid-threat-classifier.vercel.app",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        assert vercel.status_code == 200
+        assert vercel.headers.get("access-control-allow-origin") == "https://asteroid-threat-classifier.vercel.app"
+        assert vercel.headers.get("access-control-max-age") == "3600"
+
+        custom = env_client.options(
+            "/predict",
+            headers={"Origin": "https://custom-observatory.example.org", "Access-Control-Request-Method": "POST"},
+        )
+        assert custom.status_code == 200
+        assert custom.headers.get("access-control-allow-origin") == "https://custom-observatory.example.org"
+
+    monkeypatch.setenv("CORS_ORIGIN_REGEX", "")
+    app_blank = create_app(app_config)
+    with TestClient(app_blank) as blank_client:
+        vercel_blank = blank_client.options(
+            "/predict",
+            headers={"Origin": "https://asteroid-threat-classifier.vercel.app", "Access-Control-Request-Method": "POST"},
+        )
+        assert vercel_blank.status_code == 200
+        assert vercel_blank.headers.get("access-control-allow-origin") == "https://asteroid-threat-classifier.vercel.app"
+
+
 # --------------------------------------------------------------------------------------
 # Optional v2 orbital fields and default imputation
 # -------------------------------------------------------------------------------------- 

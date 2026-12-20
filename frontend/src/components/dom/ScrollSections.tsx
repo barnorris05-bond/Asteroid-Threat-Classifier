@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   ArrowRight,
@@ -12,8 +13,8 @@ import {
 } from "lucide-react";
 import type { BackendStatus } from "@/components/dom/HudNavbar";
 import type { ModelMetrics } from "@/utils/api";
-import { API_URL, REPO_URL } from "@/utils/api";
-import { FEATURE_LABELS, type PresetKey } from "@/utils/presets";
+import { API_URL, getActiveApiUrl, REPO_URL } from "@/utils/api";
+import { FEATURE_LABELS } from "@/utils/presets";
 import { formatCount, formatPercent } from "@/utils/math";
 import { scrollToAct } from "@/components/dom/SmoothScroll";
 import { TextScramble } from "@/components/dom/TextScramble";
@@ -22,7 +23,6 @@ import { InfoModal, type InfoTab } from "@/components/dom/InfoModal";
 interface ScrollSectionsProps {
   metrics: ModelMetrics;
   backendStatus: BackendStatus;
-  onOpenConsole: (preset?: PresetKey) => void;
 }
 
 function useActInView<T extends HTMLElement>(): [RefObject<T>, boolean] {
@@ -88,9 +88,23 @@ function MetricCell({
   );
 }
 
-export function ScrollSections({ metrics, backendStatus, onOpenConsole }: ScrollSectionsProps) {
+const V1_V2_SUMMARY = [
+  { label: "Recall (floor ≥ 98%)", v1: "98.67%", v2: "99.20%" },
+  { label: "F2 score (β = 2)", v1: "0.7508", v2: "0.9746" },
+  { label: "PR-AUC", v1: "0.6407", v2: "0.9958" },
+  { label: "Precision", v1: "38.38%", v2: "91.06%" },
+  { label: "False negatives (of 750)", v1: "10", v2: "6" },
+  { label: "False positives (of 11,798)", v1: "1,188", v2: "73" },
+] as const;
+
+export function ScrollSections({ metrics, backendStatus }: ScrollSectionsProps) {
   const [infoPanel, setInfoPanel] = useState<InfoTab | null>(null);
+  const [activeApiUrl, setActiveApiUrl] = useState(API_URL);
   const closeInfo = () => setInfoPanel(null);
+
+  useEffect(() => {
+    setActiveApiUrl(getActiveApiUrl());
+  }, []);
 
   const test = metrics.test;
   const dataset = metrics.dataset;
@@ -143,14 +157,13 @@ export function ScrollSections({ metrics, backendStatus, onOpenConsole }: Scroll
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onOpenConsole("hazardous")}
+                <Link
+                  href="/console?preset=hazardous"
                   className="group inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[13px] font-medium text-[#0b0f17] transition-colors hover:bg-white"
                 >
                   Open threat console
                   <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setInfoPanel("methodology")}
@@ -225,7 +238,7 @@ export function ScrollSections({ metrics, backendStatus, onOpenConsole }: Scroll
       <section id="act-02-threshold" aria-label="Act 02: The 0.05 AU boundary" className="relative min-h-[137.5vh]">
         <div className="flex min-h-screen items-center py-20 md:sticky md:top-0 md:pb-16 md:pt-24">
           <div className="mx-auto flex w-full max-w-[1500px] px-5 sm:px-10 lg:px-16 md:justify-end">
-            <div ref={act2Ref} className="copy-scrim pointer-events-auto w-full max-w-2xl">
+            <div ref={act2Ref} className="copy-scrim copy-scrim--right pointer-events-auto w-full max-w-2xl">
               <p className="flex items-center gap-2.5 text-[11.5px] font-medium text-watch">
                 <span className="h-1.5 w-1.5 rounded-full bg-watch" aria-hidden="true" />
                 The 0.05 AU boundary
@@ -311,6 +324,35 @@ export function ScrollSections({ metrics, backendStatus, onOpenConsole }: Scroll
                     <span>Watchlist line</span>
                     <span className="font-mono text-watch tabular-nums">{formatPercent(metrics.watchlist_threshold, 2)}</span>
                   </div>
+                </div>
+              </div>
+
+              <div className="glass-panel mt-3 overflow-hidden rounded-2xl">
+                <div className="flex items-center justify-between border-b border-line bg-black/15 px-4 py-2.5">
+                  <span className="text-[11px] font-medium text-muted">
+                    v1 telemetry (10 features) vs. v2 + JPL orbital (18 features)
+                  </span>
+                  <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-sage">Locked hold-out</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-[11.5px]">
+                    <thead>
+                      <tr className="border-b border-line text-[9.5px] uppercase tracking-[0.08em] text-quiet">
+                        <th className="px-4 py-2 font-medium">Metric</th>
+                        <th className="px-4 py-2 text-right font-medium">v1 baseline</th>
+                        <th className="px-4 py-2 text-right font-medium text-cyber">v2 orbital</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {V1_V2_SUMMARY.map((row) => (
+                        <tr key={row.label} className="border-b border-line/70 last:border-0">
+                          <td className="px-4 py-1.5 text-muted">{row.label}</td>
+                          <td className="px-4 py-1.5 text-right font-mono text-quiet tabular-nums">{row.v1}</td>
+                          <td className="px-4 py-1.5 text-right font-mono font-medium text-ink tabular-nums">{row.v2}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
@@ -428,9 +470,9 @@ export function ScrollSections({ metrics, backendStatus, onOpenConsole }: Scroll
       </section>
 
       {/* ============================== ACT 04 ============================== */}
-      <section id="act-04-console" aria-label="Act 04: Live inference" className="relative min-h-[137.5vh]">
+      <section id="act-04-console" aria-label="Act 04: Live inference" className="relative min-h-[120vh]">
         <div className="sticky top-0 flex min-h-screen items-center py-16 sm:py-20 md:py-24">
-          <div ref={act4Ref} className="copy-scrim pointer-events-auto mx-auto w-full max-w-5xl px-5 text-center sm:px-10">
+          <div ref={act4Ref} className="copy-scrim copy-scrim--center pointer-events-auto mx-auto w-full max-w-5xl px-5 text-center sm:px-10">
             <p className="flex items-center justify-center gap-2.5 text-[11.5px] font-medium text-cyber">
               <span className="h-1.5 w-1.5 rounded-full bg-cyber" aria-hidden="true" />
               Live inference
@@ -456,7 +498,7 @@ export function ScrollSections({ metrics, backendStatus, onOpenConsole }: Scroll
             </p>
 
             <div className="mx-auto mt-6 grid max-w-4xl gap-2.5 text-left sm:mt-8 sm:grid-cols-3 sm:gap-3">
-              <button type="button" onClick={() => onOpenConsole("hazardous")} className={cardClass}>
+              <Link href="/console?preset=hazardous" className={cardClass}>
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-cyber">Run</span>
@@ -466,13 +508,13 @@ export function ScrollSections({ metrics, backendStatus, onOpenConsole }: Scroll
                     Test a close approach
                   </h3>
                   <p className="mt-1.5 hidden text-[12.5px] leading-[1.6] text-muted sm:block">
-                    Sliders for magnitude, size, velocity, miss distance and orbital elements. Three tested presets.
+                    Dedicated full-page console with close-approach &amp; orbital sliders and three verified presets.
                   </p>
                 </div>
                 <span className="flex items-center gap-1.5 text-[12px] font-medium text-cyber">
                   Open console <ArrowUpRight size={13} />
                 </span>
-              </button>
+              </Link>
 
               <button type="button" onClick={() => setInfoPanel("methodology")} className={cardClass}>
                 <div>
@@ -533,7 +575,7 @@ export function ScrollSections({ metrics, backendStatus, onOpenConsole }: Scroll
 
             <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-line bg-[#111722]/70 px-4 py-2 text-[11px] text-quiet backdrop-blur-sm sm:mt-7">
               <span className="font-mono text-gate">POST</span>
-              <span className="font-mono text-muted">{API_URL}/predict</span>
+              <span className="font-mono text-muted">{activeApiUrl}/predict</span>
               <span aria-hidden="true">·</span>
               <span>
                 Threshold <span className="font-mono text-ink tabular-nums">{formatPercent(metrics.threshold, 2)}</span>
@@ -544,6 +586,62 @@ export function ScrollSections({ metrics, backendStatus, onOpenConsole }: Scroll
           </div>
         </div>
       </section>
+
+      {/* ============================== COLOPHON ============================== */}
+      <footer
+        aria-label="Observatory colophon"
+        className="pointer-events-auto relative z-10 border-t border-line bg-[#0b0f17]/90 pb-24 pt-12 backdrop-blur-md"
+      >
+        <div className="mx-auto grid max-w-[1500px] gap-8 px-5 sm:px-10 md:grid-cols-12 lg:px-16">
+          <div className="md:col-span-6">
+            <p className="eyebrow text-cyber">Colophon · CNEOS Observatory</p>
+            <p className="mt-2 font-display text-lg font-medium tracking-[-0.01em] text-ink">
+              Asteroid Threat Classifier · Model v2 ({modelLabel})
+            </p>
+            <p className="mt-2 max-w-[58ch] text-[12.5px] leading-[1.68] text-muted">
+              Trained on {formatCount(dataset.rows)} Earth close-approach rows across{" "}
+              {formatCount(dataset.unique_asteroids)} near-Earth asteroids ({dataset.date_min ?? "2000-01-01"} to{" "}
+              {dataset.date_max ?? "2026-12-30"}) from NASA/JPL CNEOS CAD and SBDB. Decision-support research prototype;
+              not an official planetary defense warning system.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 text-[12.5px] md:col-span-3">
+            <p className="eyebrow text-quiet">Navigation</p>
+            <Link href="/console" className="text-muted transition-colors hover:text-ink">
+              Threat console (/console)
+            </Link>
+            <button
+              type="button"
+              onClick={() => setInfoPanel("methodology")}
+              className="text-left text-muted transition-colors hover:text-ink"
+            >
+              Model card &amp; v1/v2 audit
+            </button>
+            {REPO_URL && (
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="text-muted transition-colors hover:text-ink"
+              >
+                Source repository
+              </a>
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5 text-[12px] text-quiet md:col-span-3">
+            <p className="eyebrow text-quiet">Verified Hold-out</p>
+            <p>
+              Recall <span className="font-mono text-ink tabular-nums">{formatPercent(test.recall, 2)}</span> · PR-AUC{" "}
+              <span className="font-mono text-ink tabular-nums">{test.pr_auc.toFixed(4)}</span>
+            </p>
+            <p>
+              ECE <span className="font-mono text-ink tabular-nums">{metrics.test_ece.toFixed(4)}</span> · τ*{" "}
+              <span className="font-mono text-ink tabular-nums">{formatPercent(metrics.threshold, 2)}</span>
+            </p>
+            <p className="mt-1 font-mono text-[10.5px] text-quiet">API {activeApiUrl}</p>
+          </div>
+        </div>
+      </footer>
 
       <InfoModal
         open={infoPanel !== null}

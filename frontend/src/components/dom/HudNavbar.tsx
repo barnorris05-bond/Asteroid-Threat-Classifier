@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Radar, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
 import { scrollToAct } from "@/components/dom/SmoothScroll";
@@ -11,17 +12,15 @@ export type BackendStatus = "loading" | "live" | "offline";
 interface HudNavbarProps {
   status: BackendStatus;
   threshold: number;
-  onOpenConsole: () => void;
 }
 
 const NAV_ITEMS = [
   { act: 0, label: "Overview" },
   { act: 1, label: "Threshold" },
   { act: 2, label: "Explainability" },
-  { act: 3, label: "Console" },
 ] as const;
 
-export function HudNavbar({ status, threshold, onOpenConsole }: HudNavbarProps) {
+export function HudNavbar({ status, threshold }: HudNavbarProps) {
   const [soundOn, setSoundOn] = useState(false);
 
   useEffect(() => {
@@ -74,12 +73,18 @@ export function HudNavbar({ status, threshold, onOpenConsole }: HudNavbarProps) 
             <button
               key={item.label}
               type="button"
-              onClick={() => (item.act === 3 ? onOpenConsole() : scrollToAct(item.act))}
+              onClick={() => scrollToAct(item.act)}
               className="rounded-full px-3 py-1.5 text-[12px] font-medium text-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
             >
               {item.label}
             </button>
           ))}
+          <Link
+            href="/console"
+            className="rounded-full px-3 py-1.5 text-[12px] font-medium text-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
+          >
+            Console
+          </Link>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -106,15 +111,14 @@ export function HudNavbar({ status, threshold, onOpenConsole }: HudNavbarProps) 
             {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenConsole}
+          <Link
+            href="/console"
             className="flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-[12px] font-medium text-[#0b0f17] transition-colors hover:bg-white sm:px-4"
           >
             <SlidersHorizontal size={13} />
             <span className="hidden sm:inline">Open console</span>
             <span className="sm:hidden">Console</span>
-          </button>
+          </Link>
         </div>
       </nav>
     </header>

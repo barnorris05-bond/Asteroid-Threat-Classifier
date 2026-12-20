@@ -1,13 +1,31 @@
 /** Typed client for the FastAPI inference service. */
 
 const LOCAL_API_URL = "http://127.0.0.1:8000";
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL?.trim() || LOCAL_API_URL).replace(/\/+$/, "");
+const RENDER_FALLBACK_URL = "https://asteroid-threat-classifier-api.onrender.com";
+const CONFIGURED_API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+
+export const API_URL = CONFIGURED_API_URL || LOCAL_API_URL;
 export const IS_LOCAL_API = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(API_URL);
 export const REPO_URL = (process.env.NEXT_PUBLIC_REPO_URL ?? "").trim();
+
+/** Resolve the active API base URL at request time without causing SSR hydration mismatch. */
+export function getActiveApiUrl(): string {
+  if (CONFIGURED_API_URL) return CONFIGURED_API_URL;
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    const isLocalHost = host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+    if (!isLocalHost && window.location.protocol === "https:") {
+      return RENDER_FALLBACK_URL;
+    }
+  }
+  return LOCAL_API_URL;
+}
 
 /** Render free-tier services sleep; the first HTTPS request can take up to a minute. */
 export const REMOTE_TIMEOUT_MS = 60_000;
 export const LOCAL_TIMEOUT_MS = 5_000;
+const COLD_START_RETRY_DELAY_MS = 2_500;
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
 
 export type RiskTierValue = "NOMINAL" | "WATCHLIST" | "HAZARDOUS";
 export type TierKey = "nominal" | "watchlist" | "hazardous";
@@ -196,10 +214,31 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
+function sleepWithAbort(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, timeoutMs = IS_LOCAL_API ? LOCAL_TIMEOUT_MS : REMOTE_TIMEOUT_MS, signal } = options;
+  const baseUrl = getActiveApiUrl();
+  const isLocal = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(baseUrl);
+  const { method = "GET", body, timeoutMs = isLocal ? LOCAL_TIMEOUT_MS : REMOTE_TIMEOUT_MS, signal } = options;
   const controller = new AbortController();
   let timedOut = false;
+  const startedAt = Date.now();
   const timer = window.setTimeout(() => {
     timedOut = true;
     controller.abort();
@@ -210,26 +249,54 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     else signal.addEventListener("abort", onAbort, { once: true });
   }
 
+  const maxAttempts = isLocal ? 1 : 2;
   try {
-    const response = await fetch(`${API_URL}${path}`, {
-      method,
-      headers: body ? { "Content-Type": "application/json", Accept: "application/json" } : { Accept: "application/json" },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    if (!response.ok) {
-      let detail = `${response.status} ${response.statusText}`;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       try {
-        const payload = (await response.json()) as { detail?: unknown };
-        if (typeof payload.detail === "string") detail = payload.detail;
-        else if (payload.detail) detail = JSON.stringify(payload.detail);
-      } catch {
-        // Keep the HTTP status text when the body is not JSON.
+        const response = await fetch(`${baseUrl}${path}`, {
+          method,
+          mode: "cors",
+          credentials: "omit",
+          headers: body
+            ? { "Content-Type": "application/json", Accept: "application/json" }
+            : { Accept: "application/json" },
+          body: body ? JSON.stringify(body) : undefined,
+          signal: controller.signal,
+          cache: "no-store",
+        });
+
+        if (TRANSIENT_STATUSES.has(response.status) && attempt < maxAttempts) {
+          const remaining = timeoutMs - (Date.now() - startedAt);
+          if (remaining > COLD_START_RETRY_DELAY_MS + 2_000) {
+            await sleepWithAbort(COLD_START_RETRY_DELAY_MS, controller.signal);
+            continue;
+          }
+        }
+
+        if (!response.ok) {
+          let detail = `${response.status} ${response.statusText}`;
+          try {
+            const payload = (await response.json()) as { detail?: unknown };
+            if (typeof payload.detail === "string") detail = payload.detail;
+            else if (payload.detail) detail = JSON.stringify(payload.detail);
+          } catch {
+            // Keep the HTTP status text when the body is not JSON.
+          }
+          throw new ApiError(detail, response.status);
+        }
+        return (await response.json()) as T;
+      } catch (error) {
+        if (error instanceof TypeError && attempt < maxAttempts) {
+          const remaining = timeoutMs - (Date.now() - startedAt);
+          if (remaining > COLD_START_RETRY_DELAY_MS + 2_000) {
+            await sleepWithAbort(COLD_START_RETRY_DELAY_MS, controller.signal);
+            continue;
+          }
+        }
+        throw error;
       }
-      throw new ApiError(detail, response.status);
     }
-    return (await response.json()) as T;
+    throw new ApiError("Network request exhausted retries", 0);
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (error instanceof DOMException && error.name === "AbortError") {
@@ -256,11 +323,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 }
 
-export function getHealth(timeoutMs = IS_LOCAL_API ? 3_000 : REMOTE_TIMEOUT_MS): Promise<HealthResponse> {
+export function getHealth(timeoutMs?: number): Promise<HealthResponse> {
   return request<HealthResponse>("/health", { timeoutMs });
 }
 
-export function getMetrics(timeoutMs = IS_LOCAL_API ? LOCAL_TIMEOUT_MS : REMOTE_TIMEOUT_MS): Promise<ModelMetrics> {
+export function getMetrics(timeoutMs?: number): Promise<ModelMetrics> {
   return request<ModelMetrics>("/model/metrics", { timeoutMs });
 }
 

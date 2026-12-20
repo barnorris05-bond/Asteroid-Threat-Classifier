@@ -2,85 +2,45 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-
 interface TextScrambleProps {
   text: string;
   active: boolean;
   className?: string;
-  /** Frames for the decode. Lower is faster. */
+  /** Kept for API compatibility; uses a restrained institutional reveal. */
   speed?: number;
 }
 
 /**
- * Gentle letter-settle reveal, driven by a timer so it also settles in
- * background tabs. It jumps straight to the text for reduced motion.
+ * Restrained editorial headline reveal (no noisy random-glyph scramble).
+ * Immediately displays final text for reduced motion or background tabs.
  */
-export function TextScramble({ text, active, className, speed = 30 }: TextScrambleProps) {
-  const [display, setDisplay] = useState(text);
+export function TextScramble({ text, active, className }: TextScrambleProps) {
+  const [settled, setSettled] = useState(false);
   const hasRun = useRef(false);
 
   useEffect(() => {
     if (!active || hasRun.current) return;
     hasRun.current = true;
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDisplay(text);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) {
+      setSettled(true);
       return;
     }
+    const timer = window.setTimeout(() => setSettled(true), 40);
+    return () => window.clearTimeout(timer);
+  }, [active]);
 
-    let frame = 0;
-    let timer = 0;
-
-    const settle = () => {
-      window.clearInterval(timer);
-      setDisplay(text);
-    };
-
-    const onVisibility = () => {
-      if (document.hidden) settle();
-    };
-
-    const update = () => {
-      frame += 1;
-      if (document.hidden) {
-        settle();
-        return;
-      }
-      const revealed = Math.floor((frame / speed) * text.length);
-      let out = "";
-      for (let i = 0; i < text.length; i += 1) {
-        const char = text[i];
-        if (char === " ") out += " ";
-        else if (i < revealed) out += char;
-        else out += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-      }
-      setDisplay(out);
-      if (frame >= speed) settle();
-    };
-
-    if (document.hidden) {
-      settle();
-      return;
-    }
-
-    timer = window.setInterval(update, 18);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [text, active, speed]);
-
-  // Reset when the incoming text changes (for example, live metrics arriving).
   useEffect(() => {
-    hasRun.current = false;
-    setDisplay(text);
+    setSettled(true);
   }, [text]);
 
   return (
-    <span className={className} aria-label={text}>
-      {display}
+    <span
+      className={`${className ?? ""} transition-opacity duration-500 ease-out ${
+        settled || !active ? "opacity-100" : "opacity-85"
+      }`.trim()}
+      aria-label={text}
+    >
+      {text}
     </span>
   );
 }

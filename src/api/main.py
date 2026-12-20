@@ -45,21 +45,30 @@ DEFAULT_CORS_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 DEFAULT_CORS_ORIGIN_REGEX = r"^https://.*\.vercel\.app$"
 
 
+def _strip_wrapping_quotes(value: str) -> str:
+    cleaned = value.strip()
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {"'", '"'}:
+        return cleaned[1:-1].strip()
+    return cleaned
+
+
 def resolve_cors_origins(api_cfg: dict[str, Any]) -> list[str]:
     """Read comma-separated CORS_ORIGINS from the environment, else config defaults."""
-    raw = os.getenv("CORS_ORIGINS", "").strip()
+    raw = _strip_wrapping_quotes(os.getenv("CORS_ORIGINS", ""))
     if raw:
-        origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+        origins = [_strip_wrapping_quotes(item).rstrip("/") for item in raw.split(",") if _strip_wrapping_quotes(item)]
         if origins:
             return origins
     configured = api_cfg.get("cors_origins") or DEFAULT_CORS_ORIGINS
-    return [str(item).strip().rstrip("/") for item in configured if str(item).strip()]
+    return [_strip_wrapping_quotes(str(item)).rstrip("/") for item in configured if _strip_wrapping_quotes(str(item))]
 
 
 def resolve_cors_origin_regex() -> str | None:
-    """Read CORS_ORIGIN_REGEX from the environment; an empty value disables it."""
-    raw = os.getenv("CORS_ORIGIN_REGEX", DEFAULT_CORS_ORIGIN_REGEX).strip()
-    return raw or None
+    """Read CORS_ORIGIN_REGEX from the environment; blank falls back to *.vercel.app."""
+    raw = _strip_wrapping_quotes(os.getenv("CORS_ORIGIN_REGEX", ""))
+    if raw.lower() in {"none", "off", "disabled"}:
+        return None
+    return raw or DEFAULT_CORS_ORIGIN_REGEX
 from src.utils import config_paths, load_config, read_json
 
 TIER_LABELS_DEFAULT = {
@@ -290,6 +299,7 @@ def create_app(cfg: dict[str, Any] | None = None, engine: InferenceEngine | None
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
+        max_age=3600,
     )
 
     def get_engine() -> InferenceEngine:
@@ -304,6 +314,10 @@ def create_app(cfg: dict[str, Any] | None = None, engine: InferenceEngine | None
         # The default handler crashes when rejected input contains NaN/Infinity.
         detail = _sanitize_non_finite(jsonable_encoder(exc.errors()))
         return JSONResponse(status_code=422, content={"detail": detail})
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse(status_code=500, content={"detail": "Internal inference service error."})
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> dict[str, Any]:
